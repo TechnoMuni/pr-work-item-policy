@@ -62,7 +62,7 @@ npm run build
 npm run package
 ```
 
-`npm run package` creates the Marketplace `.vsix` using `tfx-cli`. Before publishing, replace `PUBLISHER_ID_REQUIRED` in `vss-extension.json` with the actual Marketplace publisher ID, use a publisher-owned repository URL, and update the version.
+`npm run package` creates the Marketplace `.vsix` using `tfx-cli`. The manifest's repository and support links point to `https://github.com/TechnoMuni/pr-work-item-policy`. Before publishing, set the `publisher` field in `vss-extension.json` to your actual Azure DevOps Marketplace publisher ID and update the version.
 
 To publish, create a publisher in Visual Studio Marketplace, validate the generated package, and upload it from the publisher management page. Marketplace publisher membership and rights are required. The extension is free and licensed under MIT.
 

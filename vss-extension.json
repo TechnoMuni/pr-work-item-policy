@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "id": "pr-work-item-policy",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "PR Work Item Policy",
   "publisher": "TBDName",
   "description": "Set minimum work item requirements and enforce them in Azure Repos pull request validation.",
@@ -42,15 +42,15 @@
   },
   "links": {
     "getstarted": {
-      "uri": "https://github.com/PUBLISHER_ID_REQUIRED/pr-work-item-policy#readme"
+      "uri": "https://github.com/TechnoMuni/pr-work-item-policy#readme"
     },
     "support": {
-      "uri": "https://github.com/PUBLISHER_ID_REQUIRED/pr-work-item-policy/issues"
+      "uri": "https://github.com/TechnoMuni/pr-work-item-policy/issues"
     }
   },
   "repository": {
     "type": "git",
-    "uri": "https://github.com/PUBLISHER_ID_REQUIRED/pr-work-item-policy"
+    "uri": "https://github.com/TechnoMuni/pr-work-item-policy"
   },
   "contributions": [
     {
