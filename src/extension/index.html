@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PR Work Item Policy</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="hub.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>PR Work Item Policy</h1>
+        <p>Set the minimum number of directly linked work items required before a pull request can complete.</p>
+      </header>
+      <section class="notice" aria-label="Setup information">
+        <strong>Enforcement setup required</strong>
+        <p>
+          Add the PR Work Item Policy task to a pipeline, link the
+          <code id="group-name">project variable group</code>, and configure that pipeline as a required
+          build validation on the protected branches.
+        </p>
+        <p>The extension manages only its dedicated group and its requirements variable. Do not add secrets.</p>
+      </section>
+      <div id="message" class="message" role="status" hidden></div>
+      <form id="requirements-form">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Work item type</th>
+              <th scope="col">Minimum required</th>
+              <th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody id="rule-rows"></tbody>
+        </table>
+        <div class="actions">
+          <button id="add-rule" class="secondary" type="button">Add requirement</button>
+          <button id="save-rules" type="submit">Save requirements</button>
+        </div>
+      </form>
+    </main>
+  </body>
+</html>

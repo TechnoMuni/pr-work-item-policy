@@ -1,0 +1,6 @@
+node_modules/
+dist/
+/PRWorkItemPolicy/
+*.vsix
+.env
+.DS_Store

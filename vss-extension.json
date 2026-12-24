@@ -1,0 +1,91 @@
+{
+  "manifestVersion": 1,
+  "id": "pr-work-item-policy",
+  "version": "0.1.0",
+  "name": "PR Work Item Policy",
+  "publisher": "TBDName",
+  "description": "Set minimum work item requirements and enforce them in Azure Repos pull request validation.",
+  "public": true,
+  "targets": [
+    {
+      "id": "Microsoft.VisualStudio.Services"
+    }
+  ],
+  "categories": [
+    "Azure Repos",
+    "Azure Boards",
+    "Azure Pipelines"
+  ],
+  "tags": [
+    "pull requests",
+    "work items",
+    "branch policies"
+  ],
+  "scopes": [
+    "vso.work",
+    "vso.variablegroups_manage"
+  ],
+  "content": {
+    "details": {
+      "path": "overview.md"
+    },
+    "license": {
+      "path": "LICENSE"
+    }
+  },
+  "branding": {
+    "color": "#174A70",
+    "theme": "light"
+  },
+  "icons": {
+    "default": "images/extension-icon.png"
+  },
+  "links": {
+    "getstarted": {
+      "uri": "https://github.com/PUBLISHER_ID_REQUIRED/pr-work-item-policy#readme"
+    },
+    "support": {
+      "uri": "https://github.com/PUBLISHER_ID_REQUIRED/pr-work-item-policy/issues"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "uri": "https://github.com/PUBLISHER_ID_REQUIRED/pr-work-item-policy"
+  },
+  "contributions": [
+    {
+      "id": "project-config-hub",
+      "type": "ms.vss-web.hub",
+      "targets": [
+        "ms.vss-admin-web.project-admin-hub-group"
+      ],
+      "properties": {
+        "name": "PR Work Item Policy",
+        "uri": "dist/hub/index.html",
+        "order": 90
+      }
+    },
+    {
+      "id": "pr-work-item-policy-task",
+      "type": "ms.vss-distributed-task.task",
+      "targets": [
+        "ms.vss-distributed-task.tasks"
+      ],
+      "properties": {
+        "name": "PRWorkItemPolicy"
+      }
+    }
+  ],
+  "files": [
+    {
+      "path": "dist/hub",
+      "addressable": true
+    },
+    {
+      "path": "PRWorkItemPolicy"
+    },
+    {
+      "path": "README.md"
+    }
+  ]
+}

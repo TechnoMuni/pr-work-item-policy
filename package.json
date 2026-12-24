@@ -1,0 +1,21 @@
+{
+  "name": "pr-work-item-policy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Azure DevOps extension for enforcing pull request work item requirements.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "vitest run",
+    "package": "npm run build && tfx extension create --manifest-globs vss-extension.json"
+  },
+  "dependencies": {
+    "azure-devops-extension-sdk": "^4.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "esbuild": "^0.28.2",
+    "tfx-cli": "0.22.6",
+    "typescript": "^5.8.0",
+    "vitest": "^5.1.2"
+  }
+}
