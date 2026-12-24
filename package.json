@@ -14,8 +14,15 @@
   "devDependencies": {
     "@types/node": "^22.15.0",
     "esbuild": "^0.28.2",
-    "tfx-cli": "^0.22.1",
+    "tfx-cli": "^0.24.2",
     "typescript": "^5.8.0",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "tfx-cli": {
+      "archiver": "^8.0.0",
+      "glob": "^13.0.7",
+      "minimatch": "^11.0.8"
+    }
   }
 }
