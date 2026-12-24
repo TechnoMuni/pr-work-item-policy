@@ -1,14 +1,11 @@
 import * as SDK from "azure-devops-extension-sdk";
 import {
+  RULES_VARIABLE_GROUP_NAME,
+  RULES_VARIABLE_NAME,
+  serializeConfiguration,
   validateRules,
   type WorkItemRule,
 } from "../shared/rules.ts";
-import {
-  GROUP_NAME,
-  loadRules,
-  saveRules,
-  type AzureContext,
-} from "./variableGroup.ts";
 
 interface WorkItemType {
   name: string;
@@ -20,10 +17,14 @@ const form = requiredElement<HTMLFormElement>("#requirements-form");
 const rows = requiredElement<HTMLTableSectionElement>("#rule-rows");
 const message = requiredElement<HTMLDivElement>("#message");
 const addButton = requiredElement<HTMLButtonElement>("#add-rule");
-const saveButton = requiredElement<HTMLButtonElement>("#save-rules");
+const generateButton = requiredElement<HTMLButtonElement>("#generate-configuration");
 const groupNameElement = requiredElement<HTMLElement>("#group-name");
+const variableNameElement = requiredElement<HTMLElement>("#variable-name");
+const configurationOutput = requiredElement<HTMLTextAreaElement>("#configuration-value");
 let types: WorkItemType[] = [];
-let context: AzureContext;
+let collectionUri: string;
+let projectName: string;
+let accessToken: string;
 
 void initialize();
 
@@ -35,39 +36,29 @@ async function initialize(): Promise<void> {
     if (!project?.id || !project.name) {
       throw new Error("Open this page from an Azure DevOps project to configure requirements.");
     }
-    const accessToken = await SDK.getAccessToken();
-    context = {
-      collectionUri: `${window.location.origin}/${encodeURIComponent(SDK.getHost().name)}/`,
-      projectId: project.id,
-      projectName: project.name,
-      accessToken,
-    };
-    groupNameElement.textContent = GROUP_NAME;
+    accessToken = await SDK.getAccessToken();
+    collectionUri = `${window.location.origin}/${encodeURIComponent(SDK.getHost().name)}/`;
+    projectName = project.name;
+    groupNameElement.textContent = RULES_VARIABLE_GROUP_NAME;
+    variableNameElement.textContent = RULES_VARIABLE_NAME;
     types = await loadWorkItemTypes();
-    const saved = await loadRules(context);
-    const rules = saved ?? [];
-    for (const rule of rules) {
-      addRow(rule);
-    }
-    if (rules.length === 0) {
-      addRow();
-    }
+    addRow();
   } catch (error) {
     showMessage(errorMessage(error), true);
-    saveButton.disabled = true;
+    generateButton.disabled = true;
     addButton.disabled = true;
   }
 }
 
 async function loadWorkItemTypes(): Promise<WorkItemType[]> {
   const url = new URL(
-    `${encodeURIComponent(context.projectName)}/_apis/wit/workitemtypes`,
-    context.collectionUri.endsWith("/") ? context.collectionUri : `${context.collectionUri}/`,
+    `${encodeURIComponent(projectName)}/_apis/wit/workitemtypes`,
+    collectionUri.endsWith("/") ? collectionUri : `${collectionUri}/`,
   );
   url.searchParams.set("api-version", "7.1");
   const response = await fetch(url, {
     headers: {
-      Authorization: `Bearer ${context.accessToken}`,
+      Authorization: `Bearer ${accessToken}`,
       Accept: "application/json",
     },
   });
@@ -120,7 +111,10 @@ function addRow(rule?: WorkItemRule): void {
   remove.type = "button";
   remove.className = "secondary";
   remove.textContent = "Remove";
-  remove.addEventListener("click", () => row.remove());
+  remove.addEventListener("click", () => {
+    row.remove();
+    invalidateConfiguration();
+  });
 
   typeCell.append(select);
   minimumCell.append(minimum);
@@ -129,21 +123,30 @@ function addRow(rule?: WorkItemRule): void {
   rows.append(row);
 }
 
-addButton.addEventListener("click", () => addRow());
+addButton.addEventListener("click", () => {
+  addRow();
+  invalidateConfiguration();
+});
 
-form.addEventListener("submit", async (event) => {
+form.addEventListener("submit", (event) => {
   event.preventDefault();
-  saveButton.disabled = true;
   try {
     const rules = readRules();
-    await saveRules(context, rules);
-    showMessage("Requirements saved. Ensure your validation pipeline has access to the group.", false);
+    configurationOutput.value = serializeConfiguration(rules);
+    configurationOutput.hidden = false;
+    configurationOutput.focus();
+    configurationOutput.select();
+    showMessage(
+      `Configuration generated. Copy it into the ${RULES_VARIABLE_NAME} variable in your Variable Group.`,
+      false,
+    );
   } catch (error) {
     showMessage(errorMessage(error), true);
-  } finally {
-    saveButton.disabled = false;
   }
 });
+
+rows.addEventListener("input", invalidateConfiguration);
+rows.addEventListener("change", invalidateConfiguration);
 
 function readRules(): WorkItemRule[] {
   const candidates = [...rows.querySelectorAll("tr")].map((row) => {
@@ -160,6 +163,11 @@ function readRules(): WorkItemRule[] {
     };
   });
   return validateRules(candidates);
+}
+
+function invalidateConfiguration(): void {
+  configurationOutput.value = "";
+  configurationOutput.hidden = true;
 }
 
 function showMessage(text: string, isError: boolean): void {

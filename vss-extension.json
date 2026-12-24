@@ -1,10 +1,10 @@
 {
   "manifestVersion": 1,
   "id": "pr-work-item-policy",
-  "version": "0.1.1",
+  "version": "0.1.3",
   "name": "PR Work Item Policy",
   "publisher": "TBDName",
-  "description": "Set minimum work item requirements and enforce them in Azure Repos pull request validation.",
+  "description": "Configure minimum work item requirements and validate Azure Repos PRs in opted-in YAML pipelines.",
   "public": true,
   "targets": [
     {
@@ -22,8 +22,7 @@
     "branch policies"
   ],
   "scopes": [
-    "vso.work",
-    "vso.variablegroups_manage"
+    "vso.work"
   ],
   "content": {
     "details": {

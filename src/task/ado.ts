@@ -137,7 +137,9 @@ async function postJson<T>(
 
 async function readResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
-    throw new Error(`Azure DevOps work item request failed with HTTP ${response.status}.`);
+    throw new Error(
+      `Azure DevOps request failed with HTTP ${response.status}. Check that the pipeline identity can read the pull request repository and linked work items.`,
+    );
   }
   return (await response.json()) as T;
 }

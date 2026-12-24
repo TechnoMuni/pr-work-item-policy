@@ -9,10 +9,20 @@ export interface PolicyConfiguration {
   rules: WorkItemRule[];
 }
 
+export const RULES_VARIABLE_NAME = "PR_WORK_ITEM_POLICY_RULES";
+export const RULES_VARIABLE_GROUP_NAME = "PR Work Item Policy - Requirements";
+
 export interface ValidationFailure {
   typeName: string;
   required: number;
   actual: number;
+}
+
+export class PolicyConfigurationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "PolicyConfigurationError";
+  }
 }
 
 export function validateRules(value: unknown): WorkItemRule[] {
@@ -63,7 +73,7 @@ export function parseConfiguration(serialized: string): WorkItemRule[] {
   try {
     parsed = JSON.parse(serialized);
   } catch {
-    throw new Error("The saved requirements are not valid JSON.");
+    throw new PolicyConfigurationError("The saved requirements are not valid JSON.");
   }
 
   if (
@@ -71,10 +81,22 @@ export function parseConfiguration(serialized: string): WorkItemRule[] {
     parsed === null ||
     (parsed as Record<string, unknown>).version !== 1
   ) {
-    throw new Error("The saved requirements use an unsupported format.");
+    throw new PolicyConfigurationError("The saved requirements use an unsupported format.");
   }
 
-  return validateRules((parsed as Record<string, unknown>).rules);
+  try {
+    return validateRules((parsed as Record<string, unknown>).rules);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "The saved requirements are invalid.";
+    throw new PolicyConfigurationError(message);
+  }
+}
+
+export function serializeConfiguration(rules: WorkItemRule[]): string {
+  return JSON.stringify({
+    version: 1,
+    rules: validateRules(rules),
+  } satisfies PolicyConfiguration);
 }
 
 export function evaluateRequirements(
