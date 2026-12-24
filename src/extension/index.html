@@ -11,16 +11,30 @@
     <main>
       <header>
         <h1>PR Work Item Policy</h1>
-        <p>Set the minimum number of directly linked work items required before a pull request can complete.</p>
+        <p>Configure minimum counts of directly linked work items for opted-in pipeline validation.</p>
       </header>
       <section class="notice" aria-label="Setup information">
-        <strong>Enforcement setup required</strong>
+        <strong>Opt-in pipeline validation</strong>
         <p>
-          Add the PR Work Item Policy task to a pipeline, link the
-          <code id="group-name">project variable group</code>, and configure that pipeline as a required
-          build validation on the protected branches.
+          Create a Variable Group named <code id="group-name">PR Work Item Policy - Requirements</code>
+          yourself. Add a non-secret variable named
+          <code id="variable-name">PR_WORK_ITEM_POLICY_RULES</code> and paste the generated configuration
+          value into it. This page generates the value but doesn't save it or change the group.
         </p>
-        <p>The extension manages only its dedicated group and its requirements variable. Do not add secrets.</p>
+        <p>
+          Reference the group and task in each YAML pipeline where you want validation. The task does not
+          configure policies, pipelines, or permissions; administrators control where it runs and may change
+          or remove it.
+        </p>
+        <pre><code>variables:
+  - group: PR Work Item Policy - Requirements
+
+steps:
+  - task: PRWorkItemPolicy@1
+    displayName: Validate PR work item requirements
+    env:
+      PR_WORK_ITEM_POLICY_RULES: $(PR_WORK_ITEM_POLICY_RULES)
+      SYSTEM_ACCESSTOKEN: $(System.AccessToken)</code></pre>
       </section>
       <div id="message" class="message" role="status" hidden></div>
       <form id="requirements-form">
@@ -36,9 +50,15 @@
         </table>
         <div class="actions">
           <button id="add-rule" class="secondary" type="button">Add requirement</button>
-          <button id="save-rules" type="submit">Save requirements</button>
+          <button id="generate-configuration" type="submit">Generate configuration</button>
         </div>
       </form>
+      <section aria-label="Generated configuration">
+        <label for="configuration-value">
+          Configuration value for <code>PR_WORK_ITEM_POLICY_RULES</code>
+        </label>
+        <textarea id="configuration-value" rows="8" readonly hidden></textarea>
+      </section>
     </main>
   </body>
 </html>

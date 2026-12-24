@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   evaluateRequirements,
   parseConfiguration,
+  serializeConfiguration,
   validateRules,
 } from "../src/shared/rules.ts";
 
@@ -54,5 +55,13 @@ describe("work item requirements", () => {
     expect(() => parseConfiguration("{")).toThrow(/valid JSON/);
     expect(() => parseConfiguration('{"version":2,"rules":[]}')).toThrow(/unsupported format/);
     expect(() => validateRules([])).toThrow(/at least one/);
+  });
+
+  it("serializes validated rules in the Variable Group configuration format", () => {
+    const rules = [{ referenceName: "Example.Story", name: "Story", minimum: 0 }];
+
+    expect(serializeConfiguration(rules)).toBe(
+      '{"version":1,"rules":[{"referenceName":"Example.Story","name":"Story","minimum":0}]}',
+    );
   });
 });
