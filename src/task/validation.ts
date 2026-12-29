@@ -1,4 +1,8 @@
-import { evaluateRequirements, parseConfiguration } from "../shared/rules.ts";
+import {
+  evaluateRequirementGroups,
+  evaluateRequirements,
+  parsePolicyConfiguration,
+} from "../shared/rules.ts";
 import { fetchLinkedWorkItems, type PullRequestContext } from "./ado.ts";
 
 export interface ValidationResult {
@@ -11,7 +15,7 @@ export async function validatePullRequest(
   context: PullRequestContext,
   request: typeof fetch = fetch,
 ): Promise<ValidationResult> {
-  const rules = parseConfiguration(serializedRules);
+  const policy = parsePolicyConfiguration(serializedRules);
   const workItems = await fetchLinkedWorkItems(context, request);
   const counts = new Map<string, number>();
 
@@ -20,7 +24,9 @@ export async function validatePullRequest(
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
 
-  const failures = evaluateRequirements(rules, counts);
+  const failures = policy.version === 1
+    ? evaluateRequirements(policy.rules, counts)
+    : evaluateRequirementGroups(policy.groups, counts);
   if (failures.length > 0) {
     const details = failures
       .map((failure) => `${failure.typeName}: required ${failure.required}, found ${failure.actual}`)

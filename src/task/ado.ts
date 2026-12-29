@@ -41,9 +41,10 @@ export async function fetchLinkedWorkItems(
   linksUrl.searchParams.set("api-version", API_VERSION);
 
   const linksResponse = await getJson<unknown>(request, linksUrl, context.accessToken);
+  const linksValue = getCollectionValue(linksResponse);
   if (
-    !Array.isArray(linksResponse) ||
-    linksResponse.some(
+    linksValue === undefined ||
+    linksValue.some(
       (link) =>
         typeof link !== "object" ||
         link === null ||
@@ -52,7 +53,7 @@ export async function fetchLinkedWorkItems(
   ) {
     throw new Error("Azure DevOps returned an invalid linked work item list.");
   }
-  const links = linksResponse as ResourceReference[];
+  const links = linksValue as ResourceReference[];
   const ids = [...new Set(links.map((link) => Number(link.id)))];
   if (ids.some((id) => !Number.isSafeInteger(id) || id <= 0)) {
     throw new Error("Azure DevOps returned an invalid linked work item ID.");
@@ -76,15 +77,20 @@ export async function fetchLinkedWorkItems(
         errorPolicy: "Omit",
       },
     );
-    if (
-      typeof batch !== "object" ||
-      batch === null ||
-      !Array.isArray((batch as { value?: unknown }).value)
-    ) {
+    const workItemsValue = getCollectionValue(batch);
+    if (workItemsValue === undefined) {
       throw new Error("Azure DevOps returned an invalid linked work item response.");
     }
-    const workItemsResponse = batch as { value: WorkItem[] };
-    const returned = new Map(workItemsResponse.value.map((item) => [item.id, item]));
+    const returned = new Map(
+      workItemsValue
+        .filter(
+          (item): item is WorkItem =>
+            typeof item === "object" &&
+            item !== null &&
+            typeof (item as WorkItem).id === "number",
+        )
+        .map((item) => [item.id, item]),
+    );
     const missingIds = batchIds.filter((id) => !returned.has(id));
     if (missingIds.length > 0) {
       throw new Error(
@@ -103,6 +109,20 @@ export async function fetchLinkedWorkItems(
   }
 
   return workItems;
+}
+
+function getCollectionValue(response: unknown): unknown[] | undefined {
+  if (Array.isArray(response)) {
+    return response;
+  }
+  if (
+    typeof response === "object" &&
+    response !== null &&
+    Array.isArray((response as { value?: unknown }).value)
+  ) {
+    return (response as { value: unknown[] }).value;
+  }
+  return undefined;
 }
 
 async function getJson<T>(request: typeof fetch, url: URL, accessToken: string): Promise<T> {

@@ -1,10 +1,10 @@
 {
   "manifestVersion": 1,
   "id": "pr-work-item-policy",
-  "version": "0.1.3",
+  "version": "0.1.6",
   "name": "PR Work Item Policy",
   "publisher": "TBDName",
-  "description": "Configure minimum work item requirements and validate Azure Repos PRs in opted-in YAML pipelines.",
+  "description": "Configure minimum work item requirements in a hub; administrators create and link the Variable Group and add the opt-in YAML task.",
   "public": true,
   "targets": [
     {
@@ -56,7 +56,7 @@
       "id": "project-config-hub",
       "type": "ms.vss-web.hub",
       "targets": [
-        "ms.vss-admin-web.project-admin-hub-group"
+        "ms.vss-web.project-admin-hub-group"
       ],
       "properties": {
         "name": "PR Work Item Policy",

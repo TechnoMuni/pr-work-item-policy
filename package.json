@@ -2,7 +2,7 @@
   "name": "pr-work-item-policy",
   "version": "0.1.0",
   "private": true,
-  "description": "Azure DevOps extension for enforcing pull request work item requirements.",
+  "description": "Azure DevOps extension for configuring opt-in pull request work item requirements.",
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "vitest run",

@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  evaluateRequirementGroups,
   evaluateRequirements,
   parseConfiguration,
+  parsePolicyConfiguration,
   serializeConfiguration,
+  serializeGroupedConfiguration,
   validateRules,
 } from "../src/shared/rules.ts";
 
@@ -63,5 +66,54 @@ describe("work item requirements", () => {
     expect(serializeConfiguration(rules)).toBe(
       '{"version":1,"rules":[{"referenceName":"Example.Story","name":"Story","minimum":0}]}',
     );
+  });
+
+  it("evaluates AND and OR requirement groups", () => {
+    const groups = [
+      {
+        operator: "AND" as const,
+        rules: [{ referenceName: "Example.Task", name: "Task", minimum: 1 }],
+      },
+      {
+        operator: "OR" as const,
+        rules: [
+          { referenceName: "Example.Story", name: "User Story", minimum: 1 },
+          { referenceName: "Example.Bug", name: "Bug", minimum: 1 },
+        ],
+      },
+    ];
+
+    expect(evaluateRequirementGroups(groups, new Map([["task", 1], ["bug", 1]]))).toEqual([]);
+    expect(evaluateRequirementGroups(groups, new Map([["task", 1], ["bug", 0], ["user story", 0]]))).toEqual([
+      { typeName: "User Story", required: 1, actual: 0 },
+      { typeName: "Bug", required: 1, actual: 0 },
+    ]);
+    expect(evaluateRequirementGroups(groups, new Map([["bug", 1]])).map((failure) => failure.typeName))
+      .toEqual(["Task"]);
+  });
+
+  it("serializes and parses grouped configurations", () => {
+    const serialized = serializeGroupedConfiguration([
+      {
+        operator: "AND",
+        rules: [{ referenceName: "Example.Task", name: "Task", minimum: 1 }],
+      },
+      {
+        operator: "OR",
+        rules: [
+          { referenceName: "Example.Story", name: "User Story", minimum: 1 },
+          { referenceName: "Example.Bug", name: "Bug", minimum: 1 },
+        ],
+      },
+    ]);
+
+    expect(serialized).toContain('"version":2');
+    expect(parsePolicyConfiguration(serialized)).toMatchObject({
+      version: 2,
+      groups: [
+        { operator: "AND" },
+        { operator: "OR" },
+      ],
+    });
   });
 });
