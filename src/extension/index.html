@@ -43,13 +43,17 @@ steps:
             <tr>
               <th scope="col">Work item type</th>
               <th scope="col">Minimum required</th>
+              <th scope="col">Match</th>
               <th scope="col"><span class="visually-hidden">Actions</span></th>
             </tr>
           </thead>
           <tbody id="rule-rows"></tbody>
         </table>
         <div class="actions">
-          <button id="add-rule" class="secondary" type="button">Add requirement</button>
+          <span>
+            <button id="add-rule" class="secondary" type="button">Add requirement</button>
+            <button id="add-alternative" class="secondary" type="button">Add alternative group</button>
+          </span>
           <button id="generate-configuration" type="submit">Generate configuration</button>
         </div>
       </form>

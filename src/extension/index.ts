@@ -2,8 +2,10 @@ import * as SDK from "azure-devops-extension-sdk";
 import {
   RULES_VARIABLE_GROUP_NAME,
   RULES_VARIABLE_NAME,
-  serializeConfiguration,
+  serializeGroupedConfiguration,
   validateRules,
+  type RequirementGroup,
+  type RequirementOperator,
   type WorkItemRule,
 } from "../shared/rules.ts";
 
@@ -17,6 +19,7 @@ const form = requiredElement<HTMLFormElement>("#requirements-form");
 const rows = requiredElement<HTMLTableSectionElement>("#rule-rows");
 const message = requiredElement<HTMLDivElement>("#message");
 const addButton = requiredElement<HTMLButtonElement>("#add-rule");
+const addAlternativeButton = requiredElement<HTMLButtonElement>("#add-alternative");
 const generateButton = requiredElement<HTMLButtonElement>("#generate-configuration");
 const groupNameElement = requiredElement<HTMLElement>("#group-name");
 const variableNameElement = requiredElement<HTMLElement>("#variable-name");
@@ -36,9 +39,12 @@ async function initialize(): Promise<void> {
     if (!project?.id || !project.name) {
       throw new Error("Open this page from an Azure DevOps project to configure requirements.");
     }
+    const host = SDK.getHost();
     accessToken = await SDK.getAccessToken();
-    collectionUri = `${window.location.origin}/${encodeURIComponent(SDK.getHost().name)}/`;
-    projectName = project.name;
+    collectionUri = host.isHosted
+      ? `https://dev.azure.com/${encodeURIComponent(host.name)}/`
+      : `${window.location.origin}/`;
+    projectName = project.id;
     groupNameElement.textContent = RULES_VARIABLE_GROUP_NAME;
     variableNameElement.textContent = RULES_VARIABLE_NAME;
     types = await loadWorkItemTypes();
@@ -69,14 +75,17 @@ async function loadWorkItemTypes(): Promise<WorkItemType[]> {
   return body.value.filter((type) => !type.isDisabled);
 }
 
-function addRow(rule?: WorkItemRule): void {
+function addRow(rule?: WorkItemRule, group = 0, operator: RequirementOperator = "AND"): void {
   const row = document.createElement("tr");
   const typeCell = document.createElement("td");
   const minimumCell = document.createElement("td");
+  const operatorCell = document.createElement("td");
   const removeCell = document.createElement("td");
   const select = document.createElement("select");
   const minimum = document.createElement("input");
+  const match = document.createElement("select");
   const remove = document.createElement("button");
+  row.dataset.group = String(group);
 
   select.required = true;
   select.setAttribute("aria-label", "Work item type");
@@ -108,6 +117,28 @@ function addRow(rule?: WorkItemRule): void {
   minimum.required = true;
   minimum.value = String(rule?.minimum ?? 1);
   minimum.setAttribute("aria-label", "Minimum required");
+  match.required = true;
+  match.setAttribute("aria-label", "Match mode");
+  for (const value of ["AND", "OR"] as const) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = value === "AND" ? "AND (all in group)" : "OR (any in group)";
+    match.append(option);
+  }
+  match.value = operator;
+  match.addEventListener("change", () => {
+    row.dataset.operator = match.value;
+    for (const sibling of [...rows.querySelectorAll("tr")] as HTMLTableRowElement[]) {
+      if (sibling.dataset.group === row.dataset.group) {
+        sibling.dataset.operator = match.value;
+        const siblingMatch = sibling.querySelector<HTMLSelectElement>('select[aria-label="Match mode"]');
+        if (siblingMatch) {
+          siblingMatch.value = match.value;
+        }
+      }
+    }
+  });
+  row.dataset.operator = operator;
   remove.type = "button";
   remove.className = "secondary";
   remove.textContent = "Remove";
@@ -118,8 +149,9 @@ function addRow(rule?: WorkItemRule): void {
 
   typeCell.append(select);
   minimumCell.append(minimum);
+  operatorCell.append(match);
   removeCell.append(remove);
-  row.append(typeCell, minimumCell, removeCell);
+  row.append(typeCell, minimumCell, operatorCell, removeCell);
   rows.append(row);
 }
 
@@ -128,11 +160,20 @@ addButton.addEventListener("click", () => {
   invalidateConfiguration();
 });
 
+addAlternativeButton.addEventListener("click", () => {
+  const existingGroups = [...rows.querySelectorAll("tr")]
+    .map((row) => Number((row as HTMLTableRowElement).dataset.group ?? 0));
+  const nextGroup = existingGroups.length === 0 ? 1 : Math.max(...existingGroups) + 1;
+  addRow(undefined, nextGroup, "OR");
+  invalidateConfiguration();
+});
+
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   try {
     const rules = readRules();
-    configurationOutput.value = serializeConfiguration(rules);
+    const groups = readGroups(rules);
+    configurationOutput.value = serializeGroupedConfiguration(groups);
     configurationOutput.hidden = false;
     configurationOutput.focus();
     configurationOutput.select();
@@ -163,6 +204,40 @@ function readRules(): WorkItemRule[] {
     };
   });
   return validateRules(candidates);
+}
+
+function readGroups(rules: WorkItemRule[]): RequirementGroup[] {
+  const groups = new Map<number, RequirementGroup>();
+  for (const row of [...rows.querySelectorAll("tr")] as HTMLTableRowElement[]) {
+    const groupNumber = Number(row.dataset.group ?? 0);
+    const operator = row.dataset.operator === "OR" ? "OR" : "AND";
+    const select = row.querySelector("select");
+    const minimum = row.querySelector("input");
+    const selectedType = types.find((type) => type.referenceName === select?.value);
+    if (!selectedType || !minimum || minimum.value.trim() === "") {
+      throw new Error("Choose an available work item type and enter its minimum.");
+    }
+    const rule = {
+      referenceName: selectedType.referenceName,
+      name: selectedType.name,
+      minimum: Number(minimum.value),
+    };
+    const group = groups.get(groupNumber);
+    if (group) {
+      group.rules.push(rule);
+    } else {
+      groups.set(groupNumber, { operator, rules: [rule] });
+    }
+  }
+
+  if (groups.size === 0) {
+    throw new Error("Add at least one work item type requirement.");
+  }
+  const ordered = [...groups.entries()]
+    .sort(([left], [right]) => left - right)
+    .map(([, group]) => group);
+  validateRules(rules);
+  return ordered;
 }
 
 function invalidateConfiguration(): void {

@@ -19,9 +19,46 @@ const rules = JSON.stringify({
 });
 
 describe("pull request validation", () => {
-  it("passes when all counts meet their minima", async () => {
+  it("supports Task AND (User Story OR Bug)", async () => {
+    const groupedRules = JSON.stringify({
+      version: 2,
+      groups: [
+        {
+          operator: "AND",
+          rules: [{ referenceName: "Example.Task", name: "Task", minimum: 1 }],
+        },
+        {
+          operator: "OR",
+          rules: [
+            { referenceName: "Example.Story", name: "User Story", minimum: 1 },
+            { referenceName: "Example.Bug", name: "Bug", minimum: 1 },
+          ],
+        },
+      ],
+    });
     const request = vi.fn()
       .mockResolvedValueOnce(Response.json([{ id: "10" }, { id: "11" }]))
+      .mockResolvedValueOnce(Response.json({
+        value: [
+          { id: 10, fields: { "System.WorkItemType": "Task" } },
+          { id: 11, fields: { "System.WorkItemType": "Bug" } },
+        ],
+      })) as typeof fetch;
+
+    await expect(validatePullRequest(groupedRules, context, request)).resolves.toEqual({
+      passed: true,
+      message: "Work item requirements satisfied (2 linked work items checked).",
+    });
+  });
+
+  it("passes when all counts meet their minima", async () => {
+    const request = vi.fn()
+      .mockResolvedValueOnce(
+        Response.json({
+          count: 2,
+          value: [{ id: "10" }, { id: "11" }],
+        }),
+      )
       .mockResolvedValueOnce(
         Response.json({
           value: [
