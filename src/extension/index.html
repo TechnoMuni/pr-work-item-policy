@@ -38,22 +38,57 @@ steps:
       </section>
       <div id="message" class="message" role="status" hidden></div>
       <form id="requirements-form">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Work item type</th>
-              <th scope="col">Minimum required</th>
-              <th scope="col">Match</th>
-              <th scope="col"><span class="visually-hidden">Actions</span></th>
-            </tr>
-          </thead>
-          <tbody id="rule-rows"></tbody>
-        </table>
-        <div class="actions">
-          <span>
-            <button id="add-rule" class="secondary" type="button">Add requirement</button>
-            <button id="add-alternative" class="secondary" type="button">Add alternative group</button>
-          </span>
+        <div class="rule-builder">
+          <section class="rule-preview-card" aria-label="Rule preview">
+            <div class="preview-info">
+              <div class="preview-title">
+                <span class="info-icon" aria-hidden="true">i</span>
+                <strong>Rule Preview: <code id="expression-preview">Not configured yet</code></strong>
+              </div>
+              <p id="rendered-preview">Rendered as:</p>
+            </div>
+            <div class="preview-actions">
+              <button id="edit-expression" class="text-button" type="button">Edit</button>
+              <button class="menu-button" type="button" aria-label="More options" title="More options">...</button>
+            </div>
+          </section>
+
+          <section class="requirement-group required-group" aria-labelledby="required-heading">
+            <h2 id="required-heading">Group 1 - Require ALL of the following (AND)</h2>
+            <div class="column-headings" aria-hidden="true">
+              <span>Work item type</span>
+              <span>Minimum required</span>
+              <span>Match logic</span>
+              <span>Actions</span>
+            </div>
+            <div id="required-rows" class="rule-rows"></div>
+            <button id="add-rule" class="inline-add" type="button"><span aria-hidden="true">+</span> Add requirement</button>
+          </section>
+
+          <div class="between-groups" aria-label="Operator between groups">
+            <span class="and-badge">AND</span>
+            <span>AND (between groups)</span>
+          </div>
+
+          <section class="requirement-group alternative-group" aria-labelledby="alternative-heading">
+            <h2 id="alternative-heading">Group 2 - Require ANY of the following (OR)</h2>
+            <div class="column-headings" aria-hidden="true">
+              <span>Work item type</span>
+              <span>Minimum required</span>
+              <span>Match logic</span>
+              <span>Actions</span>
+            </div>
+            <div id="alternative-rows" class="rule-rows"></div>
+            <p id="alternative-empty" class="empty-state">No alternatives added yet.</p>
+            <button id="add-alternative" class="inline-add" type="button"><span aria-hidden="true">+</span> Add requirement</button>
+          </section>
+        </div>
+
+        <div class="builder-actions">
+          <div>
+            <button id="add-and-group" class="secondary" type="button">+ Add requirement group (AND)</button>
+            <button id="add-alternative-group" class="secondary" type="button">+ Add alternative group (OR)</button>
+          </div>
           <button id="generate-configuration" type="submit">Generate configuration</button>
         </div>
       </form>

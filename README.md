@@ -104,7 +104,7 @@ Use the reference names generated for the project process. Do not replace them w
 Use grouped configuration for alternatives. In the project configuration hub:
 
 1. Add **Task** with minimum `1`.
-2. Select **Add alternative group**.
+2. Select **Add alternative item**.
 3. Add **User Story** with minimum `1`.
 4. Add **Bug** with minimum `1`.
 5. The first group uses `AND`; the alternative group uses `OR`.
@@ -257,3 +257,7 @@ npm run package
 `npm run package` creates the Marketplace `.vsix` using `tfx-cli`. Before publishing, set the `publisher` field in `vss-extension.json` to your Marketplace publisher ID and update the version. The extension is free and licensed under MIT.
 
 Report bugs or request features at the GitHub Issues URL configured in `vss-extension.json`.
+
+## Privacy
+
+See [PRIVACY.md](PRIVACY.md) for the extension's privacy policy. The extension does not operate a hosted service, collect telemetry, store customer data, or sell personal information.
