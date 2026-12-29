@@ -5,7 +5,6 @@ import {
   serializeGroupedConfiguration,
   validateRules,
   type RequirementGroup,
-  type RequirementOperator,
   type WorkItemRule,
 } from "../shared/rules.ts";
 
@@ -16,10 +15,17 @@ interface WorkItemType {
 }
 
 const form = requiredElement<HTMLFormElement>("#requirements-form");
-const rows = requiredElement<HTMLTableSectionElement>("#rule-rows");
+const requiredRows = requiredElement<HTMLDivElement>("#required-rows");
+const alternativeRows = requiredElement<HTMLDivElement>("#alternative-rows");
+const alternativeEmpty = requiredElement<HTMLParagraphElement>("#alternative-empty");
+const expressionPreview = requiredElement<HTMLElement>("#expression-preview");
+const renderedPreview = requiredElement<HTMLElement>("#rendered-preview");
+const editExpressionButton = requiredElement<HTMLButtonElement>("#edit-expression");
 const message = requiredElement<HTMLDivElement>("#message");
 const addButton = requiredElement<HTMLButtonElement>("#add-rule");
 const addAlternativeButton = requiredElement<HTMLButtonElement>("#add-alternative");
+const addAndGroupButton = requiredElement<HTMLButtonElement>("#add-and-group");
+const addAlternativeGroupButton = requiredElement<HTMLButtonElement>("#add-alternative-group");
 const generateButton = requiredElement<HTMLButtonElement>("#generate-configuration");
 const groupNameElement = requiredElement<HTMLElement>("#group-name");
 const variableNameElement = requiredElement<HTMLElement>("#variable-name");
@@ -31,10 +37,25 @@ let accessToken: string;
 
 void initialize();
 
+function applyThemeMode(theme: string): void {
+  const normalized = theme?.toLowerCase() ?? "";
+  const isDark = normalized.includes("dark") || normalized.includes("contrast");
+  if (isDark) {
+    document.documentElement.dataset.theme = "dark";
+  } else {
+    document.documentElement.dataset.theme = "light";
+  }
+  document.documentElement.style.colorScheme = isDark ? "dark" : "light";
+}
+
 async function initialize(): Promise<void> {
   try {
     await SDK.init({ applyTheme: true });
     await SDK.ready();
+    applyThemeMode(SDK.getPageContext().globalization.theme);
+    window.addEventListener("themeApplied", (() => {
+      applyThemeMode(SDK.getPageContext().globalization.theme);
+    }) as EventListener);
     const project = SDK.getWebContext().project;
     if (!project?.id || !project.name) {
       throw new Error("Open this page from an Azure DevOps project to configure requirements.");
@@ -48,7 +69,8 @@ async function initialize(): Promise<void> {
     groupNameElement.textContent = RULES_VARIABLE_GROUP_NAME;
     variableNameElement.textContent = RULES_VARIABLE_NAME;
     types = await loadWorkItemTypes();
-    addRow();
+    addRow(requiredRows);
+    updateExpressionPreview();
   } catch (error) {
     showMessage(errorMessage(error), true);
     generateButton.disabled = true;
@@ -75,17 +97,13 @@ async function loadWorkItemTypes(): Promise<WorkItemType[]> {
   return body.value.filter((type) => !type.isDisabled);
 }
 
-function addRow(rule?: WorkItemRule, group = 0, operator: RequirementOperator = "AND"): void {
-  const row = document.createElement("tr");
-  const typeCell = document.createElement("td");
-  const minimumCell = document.createElement("td");
-  const operatorCell = document.createElement("td");
-  const removeCell = document.createElement("td");
+function addRow(container: HTMLDivElement, rule?: WorkItemRule, operator: "AND" | "OR" = "AND"): void {
+  const row = document.createElement("div");
   const select = document.createElement("select");
   const minimum = document.createElement("input");
   const match = document.createElement("select");
   const remove = document.createElement("button");
-  row.dataset.group = String(group);
+  row.className = "rule-row";
 
   select.required = true;
   select.setAttribute("aria-label", "Work item type");
@@ -117,55 +135,63 @@ function addRow(rule?: WorkItemRule, group = 0, operator: RequirementOperator = 
   minimum.required = true;
   minimum.value = String(rule?.minimum ?? 1);
   minimum.setAttribute("aria-label", "Minimum required");
-  match.required = true;
-  match.setAttribute("aria-label", "Match mode");
-  for (const value of ["AND", "OR"] as const) {
-    const option = document.createElement("option");
-    option.value = value;
-    option.textContent = value === "AND" ? "AND (all in group)" : "OR (any in group)";
-    match.append(option);
-  }
-  match.value = operator;
-  match.addEventListener("change", () => {
-    row.dataset.operator = match.value;
-    for (const sibling of [...rows.querySelectorAll("tr")] as HTMLTableRowElement[]) {
-      if (sibling.dataset.group === row.dataset.group) {
-        sibling.dataset.operator = match.value;
-        const siblingMatch = sibling.querySelector<HTMLSelectElement>('select[aria-label="Match mode"]');
-        if (siblingMatch) {
-          siblingMatch.value = match.value;
-        }
-      }
-    }
-  });
-  row.dataset.operator = operator;
+
+  match.className = "match-control";
+  match.setAttribute("aria-label", "Match logic");
+  const matchOption = document.createElement("option");
+  matchOption.value = operator;
+  matchOption.textContent =
+    operator === "AND" ? "AND (all in group)" : "OR (any in group)";
+  match.append(matchOption);
+  match.disabled = true;
+
   remove.type = "button";
-  remove.className = "secondary";
-  remove.textContent = "Remove";
+  remove.className = "remove-button";
+  remove.setAttribute("aria-label", "Remove requirement");
+  const trash = document.createElement("span");
+  trash.textContent = "▱";
+  const removeText = document.createElement("small");
+  removeText.textContent = "Remove";
+  remove.append(trash, removeText);
   remove.addEventListener("click", () => {
     row.remove();
     invalidateConfiguration();
+    updateExpressionPreview();
   });
 
-  typeCell.append(select);
-  minimumCell.append(minimum);
-  operatorCell.append(match);
-  removeCell.append(remove);
-  row.append(typeCell, minimumCell, operatorCell, removeCell);
-  rows.append(row);
+  row.append(select, minimum, match, remove);
+  container.append(row);
+  select.addEventListener("change", updateExpressionPreview);
+  minimum.addEventListener("input", updateExpressionPreview);
 }
 
 addButton.addEventListener("click", () => {
-  addRow();
+  addRow(requiredRows);
   invalidateConfiguration();
+  updateExpressionPreview();
 });
 
 addAlternativeButton.addEventListener("click", () => {
-  const existingGroups = [...rows.querySelectorAll("tr")]
-    .map((row) => Number((row as HTMLTableRowElement).dataset.group ?? 0));
-  const nextGroup = existingGroups.length === 0 ? 1 : Math.max(...existingGroups) + 1;
-  addRow(undefined, nextGroup, "OR");
+  addRow(alternativeRows, undefined, "OR");
   invalidateConfiguration();
+  updateExpressionPreview();
+});
+
+addAndGroupButton.addEventListener("click", () => {
+  addRow(requiredRows);
+  invalidateConfiguration();
+  updateExpressionPreview();
+});
+
+addAlternativeGroupButton.addEventListener("click", () => {
+  addRow(alternativeRows, undefined, "OR");
+  invalidateConfiguration();
+  updateExpressionPreview();
+});
+
+editExpressionButton.addEventListener("click", () => {
+  const firstSelect = requiredRows.querySelector<HTMLSelectElement>("select");
+  (firstSelect ?? form.querySelector<HTMLSelectElement>("select"))?.focus();
 });
 
 form.addEventListener("submit", (event) => {
@@ -186,11 +212,17 @@ form.addEventListener("submit", (event) => {
   }
 });
 
-rows.addEventListener("input", invalidateConfiguration);
-rows.addEventListener("change", invalidateConfiguration);
+form.addEventListener("input", () => {
+  invalidateConfiguration();
+  updateExpressionPreview();
+});
+form.addEventListener("change", () => {
+  invalidateConfiguration();
+  updateExpressionPreview();
+});
 
 function readRules(): WorkItemRule[] {
-  const candidates = [...rows.querySelectorAll("tr")].map((row) => {
+  const candidates = [...requiredRows.querySelectorAll(".rule-row"), ...alternativeRows.querySelectorAll(".rule-row")].map((row) => {
     const select = row.querySelector("select");
     const minimum = row.querySelector("input");
     const selectedType = types.find((type) => type.referenceName === select?.value);
@@ -207,10 +239,9 @@ function readRules(): WorkItemRule[] {
 }
 
 function readGroups(rules: WorkItemRule[]): RequirementGroup[] {
-  const groups = new Map<number, RequirementGroup>();
-  for (const row of [...rows.querySelectorAll("tr")] as HTMLTableRowElement[]) {
-    const groupNumber = Number(row.dataset.group ?? 0);
-    const operator = row.dataset.operator === "OR" ? "OR" : "AND";
+  const groups: RequirementGroup[] = [];
+  const required: WorkItemRule[] = [];
+  for (const row of [...requiredRows.querySelectorAll(".rule-row")]) {
     const select = row.querySelector("select");
     const minimum = row.querySelector("input");
     const selectedType = types.find((type) => type.referenceName === select?.value);
@@ -222,27 +253,65 @@ function readGroups(rules: WorkItemRule[]): RequirementGroup[] {
       name: selectedType.name,
       minimum: Number(minimum.value),
     };
-    const group = groups.get(groupNumber);
-    if (group) {
-      group.rules.push(rule);
-    } else {
-      groups.set(groupNumber, { operator, rules: [rule] });
-    }
+    required.push(rule);
+  }
+  if (required.length > 0) {
+    groups.push({ operator: "AND", rules: required });
   }
 
-  if (groups.size === 0) {
+  const alternatives: WorkItemRule[] = [];
+  for (const row of [...alternativeRows.querySelectorAll(".rule-row")]) {
+    const select = row.querySelector("select");
+    const minimum = row.querySelector("input");
+    const selectedType = types.find((type) => type.referenceName === select?.value);
+    if (!selectedType || !minimum || minimum.value.trim() === "") {
+      throw new Error("Choose an available work item type and enter its minimum.");
+    }
+    alternatives.push({
+      referenceName: selectedType.referenceName,
+      name: selectedType.name,
+      minimum: Number(minimum.value),
+    });
+  }
+  if (alternatives.length > 0) {
+    groups.push({ operator: "OR", rules: alternatives });
+  }
+
+  if (groups.length === 0) {
     throw new Error("Add at least one work item type requirement.");
   }
-  const ordered = [...groups.entries()]
-    .sort(([left], [right]) => left - right)
-    .map(([, group]) => group);
   validateRules(rules);
-  return ordered;
+  return groups;
 }
 
 function invalidateConfiguration(): void {
   configurationOutput.value = "";
   configurationOutput.hidden = true;
+}
+
+function updateExpressionPreview(): void {
+  const required = describeRows(requiredRows);
+  const alternatives = describeRows(alternativeRows);
+  const parts: string[] = [];
+  if (required.length > 0) parts.push(required.join(" AND "));
+  if (alternatives.length > 0) parts.push(`(${alternatives.join(" OR ")})`);
+  const expression = parts.length > 0 ? parts.join(" AND ") : "Not configured yet";
+  expressionPreview.textContent = expression;
+  renderedPreview.textContent = parts.length > 0
+    ? `Rendered as: ${expression}`
+    : "Rendered as: Not configured yet";
+  alternativeEmpty.hidden = alternatives.length > 0;
+}
+
+function describeRows(container: HTMLDivElement): string[] {
+  return [...container.querySelectorAll(".rule-row")].flatMap((row) => {
+    const select = row.querySelector("select");
+    const minimum = row.querySelector("input");
+    const selectedType = types.find((type) => type.referenceName === select?.value);
+    const name = selectedType?.name || "Select item";
+    const count = minimum?.value.trim() ? minimum.value : "1";
+    return [`${count} ${name}`];
+  });
 }
 
 function showMessage(text: string, isError: boolean): void {

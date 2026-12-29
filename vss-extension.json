@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "id": "pr-work-item-policy",
-  "version": "0.1.6",
+  "version": "0.1.6.5",
   "name": "PR Work Item Policy",
   "publisher": "TBDName",
   "description": "Configure minimum work item requirements in a hub; administrators create and link the Variable Group and add the opt-in YAML task.",
@@ -42,6 +42,9 @@
   "links": {
     "getstarted": {
       "uri": "https://github.com/TechnoMuni/pr-work-item-policy#readme"
+    },
+    "privacypolicy": {
+      "uri": "https://github.com/TechnoMuni/pr-work-item-policy/blob/main/PRIVACY.md"
     },
     "support": {
       "uri": "https://github.com/TechnoMuni/pr-work-item-policy/issues"
@@ -85,6 +88,9 @@
     },
     {
       "path": "README.md"
+    },
+    {
+      "path": "PRIVACY.md"
     }
   ]
 }
